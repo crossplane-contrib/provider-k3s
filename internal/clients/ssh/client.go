@@ -28,6 +28,7 @@ import (
 
 const (
 	errParsePrivateKey = "cannot parse SSH private key"
+	errParseHostKey    = "cannot parse SSH host key: expected an authorized_keys or ssh-keyscan formatted public key, e.g. \"ssh-ed25519 AAAA...\""
 	errSSHDial         = "cannot connect to SSH server"
 	errSSHSession      = "cannot create SSH session"
 	errSSHExecute      = "cannot execute SSH command"
@@ -40,6 +41,10 @@ type Config struct {
 	Username   string
 	Password   string // for password-based auth
 	PrivateKey []byte // for key-based auth (PEM-encoded)
+	// HostKey is the expected public host key of the server, in
+	// authorized_keys or ssh-keyscan format. If empty, the host key is not
+	// verified.
+	HostKey string
 }
 
 // Client wraps an SSH connection for remote command execution.
@@ -67,7 +72,16 @@ func NewClient(cfg Config) (*Client, error) {
 	sshConfig := &ssh.ClientConfig{
 		User:            cfg.Username,
 		Auth:            authMethods,
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // same as k3sup
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // same as k3sup, used when no host key is configured
+	}
+
+	if strings.TrimSpace(cfg.HostKey) != "" {
+		hostKey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(cfg.HostKey))
+		if err != nil {
+			return nil, errors.Wrap(err, errParseHostKey)
+		}
+		sshConfig.HostKeyCallback = ssh.FixedHostKey(hostKey)
+		sshConfig.HostKeyAlgorithms = hostKeyAlgorithms(hostKey)
 	}
 
 	address := net.JoinHostPort(cfg.Host, fmt.Sprintf("%d", cfg.Port))
@@ -77,6 +91,15 @@ func NewClient(cfg Config) (*Client, error) {
 	}
 
 	return &Client{conn: conn}, nil
+}
+
+// hostKeyAlgorithms returns the host key algorithms to negotiate so that the
+// server presents the pinned key rather than another of its host keys.
+func hostKeyAlgorithms(key ssh.PublicKey) []string {
+	if key.Type() == ssh.KeyAlgoRSA {
+		return []string{ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256, ssh.KeyAlgoRSA}
+	}
+	return []string{key.Type()}
 }
 
 // Execute runs a command on the remote host and returns stdout and stderr.

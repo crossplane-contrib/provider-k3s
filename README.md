@@ -143,6 +143,37 @@ resource itself. The ProviderConfig only holds the SSH identity (username +
 credentials), so a single ProviderConfig can be reused across multiple machines
 that share the same SSH user and key.
 
+## SSH Host Key Verification
+
+By default the SSH host key is **not** verified. To pin it, set `hostKey` on
+a `Cluster` or `Node` (the key below is a fictitious example):
+
+```yaml
+apiVersion: k3s.crossplane.io/v1alpha1
+kind: Cluster
+metadata:
+  name: my-cluster
+spec:
+  forProvider:
+    host: 192.168.1.100
+    port: 22
+    hostKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOc35zV1xpI0nL9HaNkUOmEswojfP5zGTT0uCb7kYzZk"
+  providerConfigRef:
+    name: ssh-ubuntu
+```
+
+The provider then refuses to connect, before sending credentials, unless the
+host presents this key. A `.pub` line or an `ssh-keyscan` line is accepted.
+
+Get the key with `ssh-keyscan -t ed25519 HOST`, then check its fingerprint
+(`ssh-keygen -lf`) against the one on the host
+(`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), through a channel you
+trust such as the console. `ssh-keyscan` alone does not authenticate the host.
+
+After a host is reinstalled, its key changes and reconciliation fails: fetch
+and verify the new key, then update `hostKey`. Do not remove the field, as that
+disables verification.
+
 ## Acknowledgements
 
 This provider is built on top of the patterns established by

@@ -35,6 +35,13 @@ type NodeParameters struct {
 	// +kubebuilder:default=22
 	Port int `json:"port,omitempty"`
 
+	// HostKey is the expected SSH public host key of the target machine, in
+	// authorized_keys or ssh-keyscan format (e.g. "ssh-ed25519 AAAA...").
+	// When set, the connection fails unless the server presents this exact
+	// key. When empty, the host key is not verified.
+	// +optional
+	HostKey string `json:"hostKey,omitempty"`
+
 	// ClusterRef is a reference to the Cluster resource this node joins.
 	ClusterRef xpv1.Reference `json:"clusterRef"`
 
