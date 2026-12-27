@@ -102,6 +102,13 @@ spec:
                     description: Host is the DNS name or IP address of the target
                       machine.
                     type: string
+                  hostKey:
+                    description: |-
+                      HostKey is the expected SSH public host key of the target machine, in
+                      authorized_keys or ssh-keyscan format (e.g. "ssh-ed25519 AAAA...").
+                      When set, the connection fails unless the server presents this exact
+                      key. When empty, the host key is not verified.
+                    type: string
                   k3sChannel:
                     default: stable
                     description: K3sChannel is the release channel.

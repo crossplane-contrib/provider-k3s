@@ -35,6 +35,13 @@ type ClusterParameters struct {
 	// +kubebuilder:default=22
 	Port int `json:"port,omitempty"`
 
+	// HostKey is the expected SSH public host key of the target machine, in
+	// authorized_keys or ssh-keyscan format (e.g. "ssh-ed25519 AAAA...").
+	// When set, the connection fails unless the server presents this exact
+	// key. When empty, the host key is not verified.
+	// +optional
+	HostKey string `json:"hostKey,omitempty"`
+
 	// K3sVersion is the specific k3s version to install (e.g., "v1.28.2+k3s1").
 	// +optional
 	K3sVersion string `json:"k3sVersion,omitempty"`

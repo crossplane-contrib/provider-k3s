@@ -146,6 +146,7 @@ func (c *connector) Connect(ctx context.Context, mg resource.Managed) (managed.E
 	sshCfg := sshclient.Config{
 		Host:     cr.Spec.ForProvider.Host,
 		Port:     cr.Spec.ForProvider.Port,
+		HostKey:  cr.Spec.ForProvider.HostKey,
 		Username: pcSpec.Username,
 	}
 	sshCfg.ConfigureAuth(data)
